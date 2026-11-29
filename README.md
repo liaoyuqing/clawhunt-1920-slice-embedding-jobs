@@ -106,6 +106,16 @@ with `KB_EMBED_GATEWAY=stub`. Set `KB_EMBED_STUB_DIM=1536` against
 `KB_EMBED_DIM=1024` to watch the run abort with exit code 3 and zero rows
 written.
 
+## Failure semantics
+
+The batch is the unit of work and the unit of retry: 32 slices go to the gateway
+in one call, and a transient failure retries *that same batch* up to
+`KB_EMBED_MAX_ATTEMPTS` times with exponential backoff (1s, then 2s). If every
+attempt fails, all 32 slices are marked `embed_failed` and none of them is
+written — the run never commits a partial batch, and the next run selects
+exactly those slices again. A fatal 4xx is not retried at all. A failed batch
+does not stop the run: later batches in the same pass are still processed.
+
 ## Full recompute after a model switch
 
 ```bash

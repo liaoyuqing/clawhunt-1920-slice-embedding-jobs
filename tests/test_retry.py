@@ -91,37 +91,50 @@ def test_failed_slice_is_selected_again_next_run(session, config):
     assert row.embed_attempts == 0, "attempt counter resets after a success"
 
 
-def test_one_bad_slice_does_not_block_the_batch(session, config):
-    """AC2: the batch is retried per slice, so healthy rows still land."""
-    make_chunks(session, 32, prefix="mixed")
+def test_failed_batch_does_not_block_the_next_batch(session, config):
+    """AC2: the batch stays the retry unit, and one dead batch does not stop the run.
 
-    class PoisonOne:
-        """Batch calls fail; single-slice calls fail only for the poisoned text."""
+    Batch 1 keeps timing out, so all 32 of its slices are marked embed_failed and
+    none is written; batch 2 of the same run still succeeds and the next run
+    retries batch 1 as a whole.
+    """
+    make_chunks(session, 64, prefix="mixed")
+    poison = "mixed 00000 fictional policy text"
 
-        def __init__(self, poison_text: str) -> None:
-            self.poison_text = poison_text
+    class FailFirstBatch:
+        """Fails any batch containing the poisoned slice, succeeds otherwise."""
+
+        def __init__(self) -> None:
             self.calls = 0
             self._inner = StubEmbeddingGateway(dim=TEST_DIM)
 
         def embed_batch(self, texts):
             self.calls += 1
-            if len(texts) > 1:
-                # The batch endpoint fails: the job falls back to per-slice.
+            if poison in texts:
                 raise GatewayRetryableError("batch endpoint timing out")
-            if texts[0] == self.poison_text:
-                raise GatewayRetryableError("this input always fails")
             return self._inner.embed_batch(texts)
 
-    poison = "mixed 00007 fictional policy text"
-    result = run_embed_job(session, config, PoisonOne(poison), sleep=FakeClock())
+    gateway = FailFirstBatch()
+    result = run_embed_job(session, config, gateway, sleep=FakeClock())
 
-    assert result.failed == 1
-    assert result.embedded == 31
+    assert result.batch_sequence == [1, 2]
+    assert result.batches[0].mode == "exhausted"
+    assert result.batches[0].calls == 3, "three whole-batch attempts, then give up"
+    assert result.failed == 32
+    assert result.embedded == 32, "the healthy batch is written in the same run"
+
     embedded = _embedded(session)
-    assert len(embedded) == 31
+    assert len(embedded) == 32
     assert poison not in [chunk.content for chunk in embedded]
     failed = [chunk for chunk in _rows(session) if chunk.embed_status == STATUS_FAILED]
-    assert [chunk.content for chunk in failed] == [poison]
+    assert len(failed) == 32
+    assert all(chunk.embedding is None for chunk in failed)
+
+    retry = StubEmbeddingGateway(dim=TEST_DIM)
+    second = run_embed_job(session, config, retry, sleep=FakeClock())
+    assert second.selected == 32, "the failed batch is retried as a unit"
+    assert second.embedded == 32
+    assert len(_embedded(session)) == 64
 
 
 @pytest.mark.parametrize("reason", ["read timeout", "429 too many requests"])

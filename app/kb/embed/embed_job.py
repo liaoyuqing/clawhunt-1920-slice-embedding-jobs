@@ -208,8 +208,8 @@ def _process_batch(
     try:
         vectors = _call_with_retry(gateway, texts, config, sleep, outcome.delays)
     except GatewayFatalError:
-        # A rejected request will not become valid by retrying, and a per-slice
-        # retry would multiply the same rejection across the batch.
+        # A rejected request will not become valid by retrying, so the batch is
+        # marked failed immediately instead of burning the attempt budget.
         _mark_failed(session, chunks)
         session.commit()
         outcome.failed = len(chunks)
@@ -217,30 +217,14 @@ def _process_batch(
         outcome.mode = "fatal"
         return outcome
     except GatewayError:
-        if len(chunks) == 1:
-            # A single-slice batch has nothing healthy to protect; retrying it
-            # again would only multiply the same failure.
-            _mark_failed(session, chunks)
-            session.commit()
-            outcome.failed = 1
-            outcome.calls = gateway.calls - calls_before
-            outcome.mode = "single"
-            return outcome
-        # Transient failure survived every attempt: retry slice by slice so one
-        # poisoned input cannot hold back the healthy rows in this batch.
-        outcome.mode = "per-slice"
-        for chunk in chunks:
-            try:
-                slice_vectors = _call_with_retry(gateway, [chunk.content], config, sleep, outcome.delays)
-            except GatewayError:
-                _mark_failed(session, [chunk])
-                outcome.failed += 1
-                continue
-            validate_dimensions(slice_vectors, config.dim, [chunk.id])
-            _write_vectors(session, [chunk], slice_vectors, config)
-            outcome.embedded += 1
-        outcome.calls = gateway.calls - calls_before
+        # The batch is the retry unit: after max_attempts failed calls the whole
+        # batch is marked embed_failed and nothing is written, so the next run
+        # retries exactly the same 32 slices. No partial batch is ever committed.
+        _mark_failed(session, chunks)
         session.commit()
+        outcome.failed = len(chunks)
+        outcome.calls = gateway.calls - calls_before
+        outcome.mode = "exhausted"
         return outcome
 
     validate_dimensions(vectors, config.dim, ids)

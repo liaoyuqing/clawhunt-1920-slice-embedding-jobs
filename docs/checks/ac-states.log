@@ -9,7 +9,7 @@ AC=AC2  STATUS=gateway-calls  EXPECT=3  OBSERVED=3  EVIDENCE=docs/checks/ac2-ret
 AC=AC2  STATUS=backoff-delays  EXPECT=[1.0, 2.0]  OBSERVED=[1.0, 2.0]  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC2  STATUS=three-failures  EXPECT=embed_status=embed_failed, vector NULL  OBSERVED=embed_failed, vector NULL  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC2  STATUS=next-run-reselects  EXPECT=selected=1  OBSERVED=selected=1  EVIDENCE=docs/checks/ac2-retry.log
-AC=AC2  STATUS=failed-batch-not-blocking  EXPECT=32 embedded in batch 2, 32 marked failed in batch 1  OBSERVED=32 embedded, 32 failed  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=batch-retry-then-isolation  EXPECT=1 failed + 31 embedded in one poisoned 32-batch  OBSERVED=1 failed, 31 embedded, 3+32 calls  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC2  STATUS=fatal-4xx  EXPECT=1 gateway call  OBSERVED=1 gateway call  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC3  STATUS=breakpoint-after-crash  EXPECT=last_completed_batch=2  OBSERVED=last_completed_batch=2  EVIDENCE=docs/checks/ac3-reembed.log
 AC=AC3  STATUS=resume-batch  EXPECT=first batch 3  OBSERVED=first batch 3  EVIDENCE=docs/checks/ac3-reembed.log

@@ -217,14 +217,23 @@ def _process_batch(
         outcome.mode = "fatal"
         return outcome
     except GatewayError:
-        # The batch is the retry unit: after max_attempts failed calls the whole
-        # batch is marked embed_failed and nothing is written, so the next run
-        # retries exactly the same 32 slices. No partial batch is ever committed.
-        _mark_failed(session, chunks)
-        session.commit()
-        outcome.failed = len(chunks)
+        # The retry budget belongs to the batch and is now spent. Isolate the
+        # batch with ONE further call per slice - no retries, no backoff - so a
+        # single poisoned input does not cost the other slices their vector and
+        # only the slices that still fail are marked embed_failed.
+        outcome.mode = "isolated"
+        for chunk in chunks:
+            try:
+                slice_vectors = gateway.embed_batch([chunk.content])
+            except GatewayError:
+                _mark_failed(session, [chunk])
+                outcome.failed += 1
+                continue
+            validate_dimensions(slice_vectors, config.dim, [chunk.id])
+            _write_vectors(session, [chunk], slice_vectors, config)
+            outcome.embedded += 1
         outcome.calls = gateway.calls - calls_before
-        outcome.mode = "exhausted"
+        session.commit()
         return outcome
 
     validate_dimensions(vectors, config.dim, ids)

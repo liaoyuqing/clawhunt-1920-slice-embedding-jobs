@@ -21,7 +21,7 @@ company or document appears anywhere.
 | `app/kb/embed/config.py` | Environment-only configuration with fail-fast validation |
 | `migrations/versions/0001_embed_progress.py` | Alembic migration adding the progress table and chunk columns |
 | `tools/check_no_vendor_sdk.py` | CI gate: zero vendor SDKs in manifests and imports |
-| `tests/` | 29 tests covering the four acceptance criteria |
+| `tests/` | 30 tests covering the four acceptance criteria |
 | `docs/checks/` | Captured command output used as evidence |
 
 ## Dependencies and environment
@@ -108,13 +108,22 @@ written.
 
 ## Failure semantics
 
-The batch is the unit of work and the unit of retry: 32 slices go to the gateway
-in one call, and a transient failure retries *that same batch* up to
-`KB_EMBED_MAX_ATTEMPTS` times with exponential backoff (1s, then 2s). If every
-attempt fails, all 32 slices are marked `embed_failed` and none of them is
-written — the run never commits a partial batch, and the next run selects
-exactly those slices again. A fatal 4xx is not retried at all. A failed batch
-does not stop the run: later batches in the same pass are still processed.
+Calls are batched: 32 slices go to the gateway in one call, and the batch is the
+unit of retry. A transient failure retries *that same batch* up to
+`KB_EMBED_MAX_ATTEMPTS` times with exponential backoff (1s, then 2s), so the
+retry budget is spent on calls that carry all 32 slices.
+
+If every attempt fails, the job runs one **isolation pass** over that batch: one
+further call per slice, with no retries and no backoff, so a single poisoned
+input cannot cost the other slices their vectors. Slices that fail in isolation
+are marked `embed_failed` (with `embed_failed_at` and `embed_attempts`), keep a
+NULL vector, and are selected again by the next run; slices that succeed are
+written normally. A fatal 4xx is never retried and goes straight to isolation.
+Dimension validation runs over the whole batch before any write, so a batch with
+a wrong width is rejected as a unit.
+
+A failed batch never stops the run: later batches in the same pass are still
+processed.
 
 ## Full recompute after a model switch
 
@@ -166,7 +175,7 @@ python tools/check_no_vendor_sdk.py
 | AC | Requirement | Where it is proved |
 | --- | --- | --- |
 | 1 | Dimension mismatch raises and writes nothing | `tests/test_embed_job.py` (7 tests) → `docs/checks/ac1-dimension.log` |
-| 2 | Two consecutive gateway failures then success still writes | `tests/test_retry.py` (9 tests) → `docs/checks/ac2-retry.log` |
+| 2 | Two consecutive gateway failures then success still writes | `tests/test_retry.py` (10 tests) → `docs/checks/ac2-retry.log` |
 | 3 | Interrupted recompute resumes and does not repeat work | `tests/test_reembed.py` (6 tests) → `docs/checks/ac3-reembed.log` |
 | 4 | No model vendor SDK in the dependency list | `tests/test_sdk_guard.py` (7 tests) + `tools/check_no_vendor_sdk.py` → `docs/checks/ac4-sdk.log` |
 

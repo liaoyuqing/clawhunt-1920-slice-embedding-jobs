@@ -27,8 +27,10 @@ company or document appears anywhere.
 ## Dependencies and environment
 
 Runtime: Python 3.11+, SQLAlchemy 2, Alembic, PostgreSQL 16 with pgvector.
-Tests: pytest. `psycopg` and `pgvector` are runtime-only (the suite runs on
-SQLite); install `requirements-dev.txt` to get everything.
+Tests: pytest. Install `requirements-dev.txt` to get everything. The suite runs
+on **two tracks**: PostgreSQL 16 + pgvector when `KB_TEST_DATABASE_URL` is set,
+otherwise in-memory SQLite, so it also runs on a machine with no database
+server. See "在 PostgreSQL 16 + pgvector 上复跑".
 
 ```bash
 python -m venv .venv
@@ -36,8 +38,11 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 ```
 
-The suite needs no database server: it builds an in-memory SQLite schema from
-the same SQLAlchemy models the production tables use.
+With no `KB_TEST_DATABASE_URL` the suite builds an in-memory SQLite schema from
+the same SQLAlchemy models the production tables use, so it still runs without a
+database server. Set `KB_TEST_DATABASE_URL` to run the exact same tests against
+a real PostgreSQL 16 + pgvector instance, where the schema is created by the
+shipped Alembic migration and `embedding` is a real `vector(1024)` column.
 
 ## Running the tests
 
@@ -45,8 +50,9 @@ the same SQLAlchemy models the production tables use.
 python -m pytest -q
 ```
 
-Expected: `29 passed`, exit code 0. `docs/checks/pytest.log` is the captured
-output of exactly this command.
+Expected: `30 passed`, exit code 0. `docs/checks/pytest-sqlite-fallback.log` is the
+captured output of this command with no database; `docs/checks/pg16-pytest.log`
+is the same suite on PostgreSQL 16 + pgvector.
 
 Per-criterion runs (each writes its own log under `docs/checks/`):
 
@@ -56,7 +62,36 @@ python -m pytest tests/test_retry.py -q -v        # AC2  -> docs/checks/ac2-retr
 python -m pytest tests/test_reembed.py -q -v      # AC3  -> docs/checks/ac3-reembed.log
 python -m pytest tests/test_sdk_guard.py -q -v    # AC4  -> docs/checks/ac4-sdk.log
 python tools/check_no_vendor_sdk.py               # AC4  -> docs/checks/ac4-ci-gate.log
+
+The `docs/checks/*.log` files were produced against **PostgreSQL 16 + pgvector**
+(`KB_TEST_DATABASE_URL` set, `TEST_DIM=1024`), so they exercise the real
+`vector(1024)` column.
 ```
+
+## 在 PostgreSQL 16 + pgvector 上复跑
+
+生产环境的 schema 由随仓库交付的 Alembic 迁移建立，`kb_chunk.embedding` 是真正的
+`vector(1024)` 列（维度由数据库强制），两张表都带有统一业务字段
+`id(UUID) / org_id / site_id / created_at / created_by / updated_at / deleted_at`。
+测试通过 `KB_TEST_DATABASE_URL` 切换数据库轨道：设置了就走真实 PostgreSQL 16 +
+pgvector（会话开始时用 `alembic upgrade head` 建一次 schema，每个用例用
+`TRUNCATE ... RESTART IDENTITY CASCADE` 复位）；不设置就退回内存 SQLite。
+
+```bash
+export KB_TEST_DATABASE_URL="postgresql+psycopg://<user>:<password>@<db-host>:5432/kb_test"
+export KB_EMBED_DIM=1024
+export KB_EMBED_MODEL_VERSION=stub-embed-v1
+alembic upgrade head            # 用交付迁移从空库建表（含统一业务字段与 vector(1024)）
+python -m pytest -q             # 30 passed
+alembic downgrade -1            # 可回滚
+```
+
+采集到的原始输出：`docs/checks/pg16-version.log`（`select version()`）、
+`pg16-ext.log`（`pg_extension`，vector 0.8.7）、`pg16-migrate-up.log`、
+`pg16-migrate-downgrade.log`、`pg16-vector-column.log`（`information_schema.columns`
+显示 `embedding` 为 `vector`，且两张表都有统一业务字段）、
+`pg16-dim-enforced.log`（向 `vector(1024)` 写入 16 维向量被数据库拒绝：
+`expected 1024 dimensions, not 16`）、`pg16-pytest.log`（30 passed）。
 
 ## Configuration
 
@@ -75,6 +110,7 @@ is committed.
 | `KB_EMBED_GATEWAY_URL` | when `http` | Base URL of the gateway |
 | `KB_EMBED_GATEWAY_TOKEN` | no | Bearer token for the gateway |
 | `KB_EMBED_STUB_DIM` | no | Width the stub returns; set it wrong to demo AC1 |
+| `KB_TEST_DATABASE_URL` | no | Tests only: a postgres DSN to run the suite on PostgreSQL 16 + pgvector instead of SQLite |
 
 ## Running the job
 
@@ -174,7 +210,7 @@ python tools/check_no_vendor_sdk.py
 
 | AC | Requirement | Where it is proved |
 | --- | --- | --- |
-| 1 | Dimension mismatch raises and writes nothing | `tests/test_embed_job.py` (7 tests) → `docs/checks/ac1-dimension.log` |
+| 1 | Dimension mismatch raises and writes nothing | `tests/test_embed_job.py` (7 tests) → `docs/checks/ac1-dimension.log`; DB-enforced width → `docs/checks/pg16-dim-enforced.log` |
 | 2 | Two consecutive gateway failures then success still writes | `tests/test_retry.py` (10 tests) → `docs/checks/ac2-retry.log` |
 | 3 | Interrupted recompute resumes and does not repeat work | `tests/test_reembed.py` (6 tests) → `docs/checks/ac3-reembed.log` |
 | 4 | No model vendor SDK in the dependency list | `tests/test_sdk_guard.py` (7 tests) + `tools/check_no_vendor_sdk.py` → `docs/checks/ac4-sdk.log` |
@@ -187,7 +223,9 @@ value in a fixed field format.
 - The gateway adapter is exercised against `StubEmbeddingGateway`; the HTTP
   adapter is covered by its own classification tests but was not run against a
   live S5-GW endpoint, which is out of scope for this ticket.
-- `migrations/versions/0001_embed_progress.py` targets PostgreSQL; the test
-  suite builds the schema with `Base.metadata.create_all` on SQLite.
+- `migrations/versions/0001_embed_progress.py` is the production schema and is
+  exercised on the PostgreSQL track (upgrade + downgrade). On the SQLite fallback
+  track the schema is built with `Base.metadata.create_all` from the same models,
+  where the vector column degrades to JSON.
 - Nothing here generates user-facing text, computes money, or sends vectors to
   the review queue: this ticket only produces vectors and version records.

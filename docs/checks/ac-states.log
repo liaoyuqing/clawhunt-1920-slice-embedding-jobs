@@ -1,9 +1,16 @@
-AC=AC1  STATUS=mismatch-detected  EXPECT=DimensionMismatchError(expected=16,actual=1536)  OBSERVED=DimensionMismatchError(expected=16,actual=1536)  EVIDENCE=docs/checks/ac1-dimension.log
+# Per-criterion expected vs observed. Primary track: PostgreSQL 16 + pgvector
+# (TEST_DIM=1024, schema built by the shipped alembic migration). The in-memory
+# SQLite fallback (TEST_DIM=16) produces the same behavioural results and is
+# captured in docs/checks/pytest-sqlite-fallback.log.
+
+AC=AC1  STATUS=mismatch-detected  EXPECT=DimensionMismatchError(expected=1024,actual=1536)  OBSERVED=DimensionMismatchError(expected=1024,actual=1536)  EVIDENCE=docs/checks/ac1-dimension.log
 AC=AC1  STATUS=rows-written  EXPECT=0  OBSERVED=0  EVIDENCE=docs/checks/ac1-dimension.log
 AC=AC1  STATUS=batch-atomic  EXPECT=0 rows from the poisoned batch  OBSERVED=0  EVIDENCE=docs/checks/ac1-dimension.log
 AC=AC1  STATUS=existing-vectors  EXPECT=sha256 unchanged  OBSERVED=sha256 unchanged  EVIDENCE=docs/checks/ac1-dimension.log
 AC=AC1  STATUS=missing-config  EXPECT=exit code 2 with KB_EMBED_DIM named  OBSERVED=exit code 2  EVIDENCE=docs/checks/ac1-dimension.log
-AC=AC1  STATUS=control  EXPECT=40/40 slices written at dim 16  OBSERVED=40/40  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=control  EXPECT=40/40 slices written at dim 1024  OBSERVED=40/40  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=db-enforced-width  EXPECT=vector(1024) column rejects a 16-dim vector  OBSERVED=DataException: expected 1024 dimensions, not 16  EVIDENCE=docs/checks/pg16-dim-enforced.log
+AC=AC1  STATUS=vector-column-type  EXPECT=kb_chunk.embedding is USER-DEFINED vector  OBSERVED=vector (pgvector 0.8.7)  EVIDENCE=docs/checks/pg16-vector-column.log
 AC=AC2  STATUS=two-failures-then-success  EXPECT=1 slice written  OBSERVED=1 slice written  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC2  STATUS=gateway-calls  EXPECT=3  OBSERVED=3  EVIDENCE=docs/checks/ac2-retry.log
 AC=AC2  STATUS=backoff-delays  EXPECT=[1.0, 2.0]  OBSERVED=[1.0, 2.0]  EVIDENCE=docs/checks/ac2-retry.log
@@ -24,6 +31,14 @@ AC=AC4  STATUS=reverse-case-import  EXPECT=exit 1 on planted import openai  OBSE
 AC=AC4  STATUS=reverse-case-dependency  EXPECT=exit 1 on planted openai requirement  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
 AC=AC4  STATUS=gateway-funnel  EXPECT=exit 1 on stray httpx outside app/kb/embed  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
 AC=AC4  STATUS=stub-offline-determinism  EXPECT=identical vectors, no socket  OBSERVED=identical, no socket  EVIDENCE=docs/checks/ac4-sdk.log
-SUITE  STATUS=full-run  EXPECT=30 passed, exit 0  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pytest.log
-SUITE  STATUS=clean-clone  EXPECT=30 passed in a fresh venv from an anonymous depth-1 clone of the public repo  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pytest-clean-clone.log
-AC=AC4  STATUS=ci-gate-clean-clone  EXPECT=exit 0 in the same clean clone  OBSERVED=exit 0  EVIDENCE=docs/checks/ac4-ci-gate-clean.log
+
+# Rework-1 verification-environment evidence (PostgreSQL 16 + pgvector).
+REWORK1  STATUS=pg-version  EXPECT=PostgreSQL 16.x  OBSERVED=PostgreSQL 16.16  EVIDENCE=docs/checks/pg16-version.log
+REWORK1  STATUS=pgvector-extension  EXPECT=vector extension loaded  OBSERVED=vector 0.8.7  EVIDENCE=docs/checks/pg16-ext.log
+REWORK1  STATUS=alembic-upgrade  EXPECT=upgrade head builds schema from empty DB, exit 0  OBSERVED=0001_embed_progress applied, exit 0  EVIDENCE=docs/checks/pg16-migrate-up.log
+REWORK1  STATUS=alembic-downgrade  EXPECT=downgrade -1 drops both tables, exit 0  OBSERVED=dropped, exit 0  EVIDENCE=docs/checks/pg16-migrate-downgrade.log
+REWORK1  STATUS=unified-fields  EXPECT=both tables have id/org_id/site_id/created_at/created_by/updated_at/deleted_at  OBSERVED=present on kb_chunk and kb_embed_progress  EVIDENCE=docs/checks/pg16-vector-column.log
+
+# Suite results.
+SUITE  STATUS=full-run-pg16  EXPECT=30 passed, exit 0 on PostgreSQL 16 + pgvector  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pg16-pytest.log
+SUITE  STATUS=full-run-sqlite  EXPECT=30 passed, exit 0 on in-memory SQLite fallback  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pytest-sqlite-fallback.log

@@ -1,0 +1,19 @@
+dropped kb_embed_progress, kb_chunk, alembic_version (if present)
+=== alembic upgrade head ===
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_embed_progress, Create kb_chunk and kb_embed_progress with the unified business fields.
+EXIT_UP=0
+tables: ['alembic_version', 'kb_chunk', 'kb_embed_progress']
+=== alembic downgrade -1 ===
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running downgrade 0001_embed_progress -> , Create kb_chunk and kb_embed_progress with the unified business fields.
+EXIT_DOWN=0
+tables: ['alembic_version']
+=== alembic upgrade head (again, to leave schema in place) ===
+INFO  [alembic.runtime.migration] Context impl PostgresqlImpl.
+INFO  [alembic.runtime.migration] Will assume transactional DDL.
+INFO  [alembic.runtime.migration] Running upgrade  -> 0001_embed_progress, Create kb_chunk and kb_embed_progress with the unified business fields.
+EXIT_UP2=0
+tables: ['alembic_version', 'kb_chunk', 'kb_embed_progress']

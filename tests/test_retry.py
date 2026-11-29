@@ -215,6 +215,10 @@ def test_stub_gateway_is_deterministic_across_runs(session, config):
     """Support for AC4: identical input yields identical vectors across runs."""
     make_chunks(session, 2, prefix="deterministic")
     run_embed_job(session, config, StubEmbeddingGateway(dim=TEST_DIM), sleep=FakeClock())
+    # Compare the vectors as actually stored: pgvector keeps them single
+    # precision, so read each snapshot back from the database rather than from
+    # the in-memory Python floats.
+    session.expire_all()
     before = {
         chunk.id: hashlib.sha256(repr(list(chunk.embedding)).encode()).hexdigest()
         for chunk in _rows(session)
@@ -227,6 +231,7 @@ def test_stub_gateway_is_deterministic_across_runs(session, config):
     session.commit()
 
     run_embed_job(session, config, StubEmbeddingGateway(dim=TEST_DIM), sleep=FakeClock())
+    session.expire_all()
     after = {
         chunk.id: hashlib.sha256(repr(list(chunk.embedding)).encode()).hexdigest()
         for chunk in _rows(session)

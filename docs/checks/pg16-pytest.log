@@ -1,0 +1,49 @@
+=== python -m pytest -v on PostgreSQL 16 + pgvector (TEST_DIM=1024) ===
+C:\Users\Administrator\.venvs\hf-bgm\Lib\site-packages\pytest_asyncio\plugin.py:306: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the fixture scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session". Set it to "fixture-scope" to keep the current behavior.
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-8.3.4, pluggy-1.7.0 -- C:\Users\Administrator\.venvs\hf-bgm\Scripts\python.exe
+cachedir: .pytest_cache
+metadata: {'Python': '3.11.9', 'Platform': 'Windows-10-10.0.26300-SP0', 'Packages': {'pytest': '8.3.4', 'pluggy': '1.7.0'}, 'Plugins': {'asyncio': '1.5.0', 'cov': '6.0.0', 'html': '4.2.0', 'metadata': '3.1.1', 'playwright': '0.10.0', 'anyio': '4.15.1', 'hydra-core': '1.3.2', 'typeguard': '4.5.2'}, 'JAVA_HOME': 'D:\\dev\\jdk-17.0.20+8'}
+rootdir: E:\AI接单\Clawhunt\delivery\work\1920
+configfile: pyproject.toml
+testpaths: tests
+plugins: asyncio-1.5.0, cov-6.0.0, html-4.2.0, metadata-3.1.1, playwright-0.10.0, anyio-4.15.1, hydra-core-1.3.2, typeguard-4.5.2
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 30 items
+
+tests/test_embed_job.py::test_dimension_mismatch_raises_and_writes_nothing PASSED [  3%]
+tests/test_embed_job.py::test_dimension_mismatch_marks_no_slice_as_failed PASSED [  6%]
+tests/test_embed_job.py::test_dimension_error_is_batch_atomic PASSED     [ 10%]
+tests/test_embed_job.py::test_dimension_mismatch_does_not_overwrite_existing_vectors PASSED [ 13%]
+tests/test_embed_job.py::test_missing_dim_env_fails_before_reading_slices PASSED [ 16%]
+tests/test_embed_job.py::test_cli_exits_non_zero_on_missing_dim PASSED   [ 20%]
+tests/test_embed_job.py::test_correct_dimension_writes_vectors_and_version PASSED [ 23%]
+tests/test_reembed.py::test_plan_is_document_aligned_and_stable PASSED   [ 26%]
+tests/test_reembed.py::test_interrupted_run_resumes_from_breakpoint PASSED [ 30%]
+tests/test_reembed.py::test_every_slice_ends_on_the_new_version PASSED   [ 33%]
+tests/test_reembed.py::test_two_interruptions_still_resume PASSED        [ 36%]
+tests/test_reembed.py::test_rerun_after_completion_does_nothing PASSED   [ 40%]
+tests/test_reembed.py::test_reset_restarts_from_the_first_batch PASSED   [ 43%]
+tests/test_retry.py::test_two_failures_then_success_writes_the_vector PASSED [ 46%]
+tests/test_retry.py::test_retry_delays_double PASSED                     [ 50%]
+tests/test_retry.py::test_three_failures_mark_embed_failed PASSED        [ 53%]
+tests/test_retry.py::test_failed_slice_is_selected_again_next_run PASSED [ 56%]
+tests/test_retry.py::test_failed_batch_isolates_only_the_bad_slice PASSED [ 60%]
+tests/test_retry.py::test_dead_batch_does_not_block_the_next_batch PASSED [ 63%]
+tests/test_retry.py::test_timeout_and_rate_limit_are_retryable[read timeout] PASSED [ 66%]
+tests/test_retry.py::test_timeout_and_rate_limit_are_retryable[429 too many requests] PASSED [ 70%]
+tests/test_retry.py::test_fatal_4xx_is_not_retried PASSED                [ 73%]
+tests/test_retry.py::test_stub_gateway_is_deterministic_across_runs PASSED [ 76%]
+tests/test_sdk_guard.py::test_repository_passes_the_vendor_sdk_gate PASSED [ 80%]
+tests/test_sdk_guard.py::test_dependency_manifests_list_no_vendor_sdk PASSED [ 83%]
+tests/test_sdk_guard.py::test_gate_turns_red_when_a_vendor_import_is_added PASSED [ 86%]
+tests/test_sdk_guard.py::test_gate_turns_red_when_a_vendor_dependency_is_added PASSED [ 90%]
+tests/test_sdk_guard.py::test_http_is_confined_to_the_gateway_package PASSED [ 93%]
+tests/test_sdk_guard.py::test_stub_is_deterministic_and_offline PASSED   [ 96%]
+tests/test_sdk_guard.py::test_readme_documents_the_gateway_only_rule PASSED [100%]
+
+======================== 30 passed in 94.59s (0:01:34) ========================
+EXIT_CODE=0

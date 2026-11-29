@@ -31,7 +31,10 @@ def _chunks(session):
 
 
 def _progress(session, run_id):
-    return session.get(EmbedProgress, run_id)
+    # run_id is a unique business key; the surrogate id is the primary key.
+    return session.scalars(
+        select(EmbedProgress).where(EmbedProgress.run_id == run_id)
+    ).first()
 
 
 @pytest.fixture()

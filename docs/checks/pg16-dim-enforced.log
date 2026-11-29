@@ -1,0 +1,4 @@
+kb_chunk.embedding declared type -> vector(1024)
+DB REJECTED 16-dim vector -> DataException
+expected 1024 dimensions, not 16
+CONTROL: 1024-dim vector accepted -> 1 row updated

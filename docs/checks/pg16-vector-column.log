@@ -1,0 +1,33 @@
+table_name | column_name | data_type | udt_name | char_max_len
+kb_chunk | id | uuid | uuid | 
+kb_chunk | org_id | character varying | varchar | 36
+kb_chunk | site_id | character varying | varchar | 36
+kb_chunk | created_at | timestamp with time zone | timestamptz | 
+kb_chunk | created_by | character varying | varchar | 64
+kb_chunk | updated_at | timestamp with time zone | timestamptz | 
+kb_chunk | deleted_at | timestamp with time zone | timestamptz | 
+kb_chunk | doc_id | character varying | varchar | 36
+kb_chunk | ordinal | integer | int4 | 
+kb_chunk | content | text | text | 
+kb_chunk | embedding | USER-DEFINED | vector | 
+kb_chunk | embed_model_version | character varying | varchar | 64
+kb_chunk | embed_status | character varying | varchar | 16
+kb_chunk | embed_failed_at | timestamp with time zone | timestamptz | 
+kb_chunk | embed_attempts | integer | int4 | 
+kb_embed_progress | id | uuid | uuid | 
+kb_embed_progress | org_id | character varying | varchar | 36
+kb_embed_progress | site_id | character varying | varchar | 36
+kb_embed_progress | created_at | timestamp with time zone | timestamptz | 
+kb_embed_progress | created_by | character varying | varchar | 64
+kb_embed_progress | updated_at | timestamp with time zone | timestamptz | 
+kb_embed_progress | deleted_at | timestamp with time zone | timestamptz | 
+kb_embed_progress | run_id | character varying | varchar | 64
+kb_embed_progress | model_version | character varying | varchar | 64
+kb_embed_progress | previous_version | character varying | varchar | 64
+kb_embed_progress | last_completed_batch | integer | int4 | 
+kb_embed_progress | total_batches | integer | int4 | 
+kb_embed_progress | batch_size | integer | int4 | 
+kb_embed_progress | processed_chunks | integer | int4 | 
+kb_embed_progress | failed_chunks | integer | int4 | 
+kb_embed_progress | status | character varying | varchar | 16
+kb_embed_progress | started_at | timestamp with time zone | timestamptz | 

@@ -98,7 +98,9 @@ def get_or_create_progress(
     session: Session, run_id: str, config: EmbedConfig, total_batches: int, reset: bool = False
 ) -> EmbedProgress:
     """Load the progress row for this run, creating or resetting it as asked."""
-    progress = session.get(EmbedProgress, run_id)
+    progress = session.scalars(
+        select(EmbedProgress).where(EmbedProgress.run_id == run_id)
+    ).first()
     if progress is not None and reset:
         session.delete(progress)
         session.commit()
@@ -237,7 +239,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     with session_factory() as session:
         if args.report:
-            row = session.get(EmbedProgress, run_id)
+            row = session.scalars(
+                select(EmbedProgress).where(EmbedProgress.run_id == run_id)
+            ).first()
             if row is None:
                 print("no progress row for %s" % run_id)
             else:

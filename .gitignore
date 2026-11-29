@@ -8,3 +8,7 @@ clean/
 .idea/
 .vscode/
 REQUIREMENT.md
+rework-*.txt
+BLOCKER.md
+REVIEW.md
+NOTES.md

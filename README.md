@@ -51,11 +51,11 @@ output of exactly this command.
 Per-criterion runs (each writes its own log under `docs/checks/`):
 
 ```bash
-python -m pytest tests/test_embed_job.py -q -k dimension    # AC1
-python -m pytest tests/test_retry.py -q -k retry          # AC2 supporting set
-python -m pytest tests/test_retry.py -q                   # AC2 full
-python -m pytest tests/test_reembed.py -q                 # AC3
-python -m pytest tests/test_sdk_guard.py -q               # AC4
+python -m pytest tests/test_embed_job.py -q -v    # AC1  -> docs/checks/ac1-dimension.log
+python -m pytest tests/test_retry.py -q -v        # AC2  -> docs/checks/ac2-retry.log
+python -m pytest tests/test_reembed.py -q -v      # AC3  -> docs/checks/ac3-reembed.log
+python -m pytest tests/test_sdk_guard.py -q -v    # AC4  -> docs/checks/ac4-sdk.log
+python tools/check_no_vendor_sdk.py               # AC4  -> docs/checks/ac4-ci-gate.log
 ```
 
 ## Configuration

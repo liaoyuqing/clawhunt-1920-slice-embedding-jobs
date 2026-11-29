@@ -24,4 +24,6 @@ AC=AC4  STATUS=reverse-case-import  EXPECT=exit 1 on planted import openai  OBSE
 AC=AC4  STATUS=reverse-case-dependency  EXPECT=exit 1 on planted openai requirement  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
 AC=AC4  STATUS=gateway-funnel  EXPECT=exit 1 on stray httpx outside app/kb/embed  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
 AC=AC4  STATUS=stub-offline-determinism  EXPECT=identical vectors, no socket  OBSERVED=identical, no socket  EVIDENCE=docs/checks/ac4-sdk.log
-SUITE  STATUS=full-run  EXPECT=29 passed, exit 0  OBSERVED=29 passed, exit 0  EVIDENCE=docs/checks/pytest.log
+SUITE  STATUS=full-run  EXPECT=30 passed, exit 0  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pytest.log
+SUITE  STATUS=clean-clone  EXPECT=30 passed in a fresh venv from an anonymous depth-1 clone of the public repo  OBSERVED=30 passed, exit 0  EVIDENCE=docs/checks/pytest-clean-clone.log
+AC=AC4  STATUS=ci-gate-clean-clone  EXPECT=exit 0 in the same clean clone  OBSERVED=exit 0  EVIDENCE=docs/checks/ac4-ci-gate-clean.log

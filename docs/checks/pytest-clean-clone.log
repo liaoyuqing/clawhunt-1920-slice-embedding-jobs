@@ -1,0 +1,4 @@
+..............................                                           [100%]
+30 passed in 1.58s
+COMMAND=python -m pytest -q (fresh venv, anonymous depth-1 clone of the public repo)
+EXIT_CODE=0

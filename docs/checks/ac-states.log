@@ -1,0 +1,27 @@
+AC=AC1  STATUS=mismatch-detected  EXPECT=DimensionMismatchError(expected=16,actual=1536)  OBSERVED=DimensionMismatchError(expected=16,actual=1536)  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=rows-written  EXPECT=0  OBSERVED=0  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=batch-atomic  EXPECT=0 rows from the poisoned batch  OBSERVED=0  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=existing-vectors  EXPECT=sha256 unchanged  OBSERVED=sha256 unchanged  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=missing-config  EXPECT=exit code 2 with KB_EMBED_DIM named  OBSERVED=exit code 2  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC1  STATUS=control  EXPECT=40/40 slices written at dim 16  OBSERVED=40/40  EVIDENCE=docs/checks/ac1-dimension.log
+AC=AC2  STATUS=two-failures-then-success  EXPECT=1 slice written  OBSERVED=1 slice written  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=gateway-calls  EXPECT=3  OBSERVED=3  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=backoff-delays  EXPECT=[1.0, 2.0]  OBSERVED=[1.0, 2.0]  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=three-failures  EXPECT=embed_status=embed_failed, vector NULL  OBSERVED=embed_failed, vector NULL  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=next-run-reselects  EXPECT=selected=1  OBSERVED=selected=1  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=batch-not-blocked  EXPECT=31 embedded, 1 failed  OBSERVED=31 embedded, 1 failed  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC2  STATUS=fatal-4xx  EXPECT=1 gateway call  OBSERVED=1 gateway call  EVIDENCE=docs/checks/ac2-retry.log
+AC=AC3  STATUS=breakpoint-after-crash  EXPECT=last_completed_batch=2  OBSERVED=last_completed_batch=2  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=resume-batch  EXPECT=first batch 3  OBSERVED=first batch 3  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=no-repeat  EXPECT=40 texts for 40 remaining slices  OBSERVED=40 unique texts  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=final-version  EXPECT=100/100 slices on the new version  OBSERVED=100/100  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=progress-status  EXPECT=completed  OBSERVED=completed  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=idempotent-rerun  EXPECT=0 processed, 0 gateway calls  OBSERVED=0 processed, 0 calls  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC3  STATUS=reset  EXPECT=batches 1-4 reprocessed  OBSERVED=batches 1-4  EVIDENCE=docs/checks/ac3-reembed.log
+AC=AC4  STATUS=vendor-sdk-in-manifests  EXPECT=0 hits  OBSERVED=0 hits  EVIDENCE=docs/checks/ac4-ci-gate.log
+AC=AC4  STATUS=vendor-sdk-in-imports  EXPECT=0 hits  OBSERVED=0 hits  EVIDENCE=docs/checks/ac4-ci-gate.log
+AC=AC4  STATUS=reverse-case-import  EXPECT=exit 1 on planted import openai  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
+AC=AC4  STATUS=reverse-case-dependency  EXPECT=exit 1 on planted openai requirement  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
+AC=AC4  STATUS=gateway-funnel  EXPECT=exit 1 on stray httpx outside app/kb/embed  OBSERVED=exit 1  EVIDENCE=docs/checks/ac4-sdk.log
+AC=AC4  STATUS=stub-offline-determinism  EXPECT=identical vectors, no socket  OBSERVED=identical, no socket  EVIDENCE=docs/checks/ac4-sdk.log
+SUITE  STATUS=full-run  EXPECT=29 passed, exit 0  OBSERVED=29 passed, exit 0  EVIDENCE=docs/checks/pytest.log

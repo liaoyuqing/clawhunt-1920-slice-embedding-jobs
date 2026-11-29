@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kb-embed-jobs"
+version = "1.0.0"
+description = "Slice vectorisation job, gateway adapter stub and resumable re-embed command"
+requires-python = ">=3.11"
+dependencies = [
+    "SQLAlchemy>=2.0,<3.0",
+    "psycopg[binary]>=3.1",
+    "pgvector>=0.2.5",
+    "alembic>=1.13",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8.0"]
+
+[project.scripts]
+kb-embed-job = "app.kb.embed.embed_job:main"
+kb-embed-reembed = "app.kb.embed.reembed_command:main"
+
+[tool.setuptools.packages.find]
+include = ["app*", "tools*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-ra"
+filterwarnings = ["error::DeprecationWarning"]

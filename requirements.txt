@@ -1,0 +1,6 @@
+# Runtime dependencies. The model gateway is called over plain HTTP,
+# so no model vendor SDK appears here (see tools/check_no_vendor_sdk.py).
+SQLAlchemy>=2.0,<3.0
+psycopg[binary]>=3.1
+pgvector>=0.2.5
+alembic>=1.13

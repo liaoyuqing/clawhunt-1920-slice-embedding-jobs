@@ -1,0 +1,7 @@
+scanned manifests: pyproject.toml, requirements.txt, requirements-dev.txt
+scanned modules: 13
+vendor SDK denylist: 25 entries
+PASS: 0 vendor SDK hits in dependencies and imports; model calls confined to app.kb.embed
+
+COMMAND=python tools/check_no_vendor_sdk.py
+EXIT_CODE=0
